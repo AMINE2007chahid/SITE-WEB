@@ -1,0 +1,1020 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kaluna Library | منصة نشر وقراءة القصص والكتب</title>
+    
+    <!-- استيراد خط Tajawal و Amiri للقراءة الأدبية -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- مكتبة أيقونات Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- مكتبة Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                        serif: ['Amiri', 'serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        },
+                        amber: {
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* تخصيص شريط التمرير */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.5);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(107, 114, 128, 0.8);
+        }
+
+        /* تأثيرات حركية سلسة */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .story-content {
+            line-height: 2.1;
+            white-space: pre-line;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 min-h-screen flex flex-col">
+
+    <!-- نظام الإشعارات المنبثقة (Toast Notifications) -->
+    <div id="toast-container" class="fixed bottom-5 end-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- الشريط العلوي (Navbar) -->
+    <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20 gap-4">
+                
+                <!-- الشعار واسم المكتبة -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="app.navigate('home')">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-primary-600 to-indigo-800 text-white flex items-center justify-center shadow-lg shadow-primary-500/30">
+                        <i data-lucide="feather" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h1 id="brand-name" class="text-lg sm:text-2xl font-extrabold tracking-tight bg-gradient-to-l from-primary-600 to-indigo-500 dark:from-primary-400 dark:to-indigo-300 bg-clip-text text-transparent">Kaluna Library</h1>
+                        <p id="brand-subtitle" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">منصة الحكايات والكتب</p>
+                    </div>
+                </div>
+
+                <!-- شريط البحث (للشاشات المتوسطة والكبيرة) -->
+                <div class="hidden md:flex flex-1 max-w-md mx-4">
+                    <div class="relative w-full">
+                        <input type="text" id="search-input-desktop" oninput="app.handleSearch(this.value)" placeholder="ابحث عن قصة، رواية، أو اسم كاتب..." class="w-full bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-primary-500 rounded-xl py-2.5 ps-10 pe-4 text-sm outline-none transition-all">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute start-3.5 top-3"></i>
+                    </div>
+                </div>
+
+                <!-- أزرار التحكم والمظهر واللغة والإدارة -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- محول اللغة (Language Switcher) -->
+                    <div class="relative">
+                        <select id="language-switcher" onchange="app.setLanguage(this.value)" aria-label="تغيير اللغة" class="appearance-none bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 hover:border-primary-400 rounded-xl py-2 ps-3 pe-8 text-xs sm:text-sm font-bold outline-none cursor-pointer transition-colors">
+                            <option value="ar">🇸🇦 العربية</option>
+                            <option value="en">🇬🇧 English</option>
+                            <option value="id">🇮🇩 Indonesia</option>
+                        </select>
+                        <i data-lucide="globe" class="w-3.5 h-3.5 text-slate-500 absolute end-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    </div>
+
+                    <!-- زر الوضع الليلي/النهاري -->
+                    <button onclick="app.toggleTheme()" id="theme-toggle-btn" title="تبديل المظهر" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                        <i id="theme-icon-dark" data-lucide="moon" class="w-5 h-5 hidden dark:block text-amber-400"></i>
+                        <i id="theme-icon-light" data-lucide="sun" class="w-5 h-5 block dark:hidden text-amber-500"></i>
+                    </button>
+
+                    <!-- زر لوحة الإدارة -->
+                    <button id="admin-nav-btn" onclick="app.openAdmin()" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-medium text-sm bg-slate-900 dark:bg-primary-600 text-white hover:opacity-90 transition-all shadow-sm">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        <span id="admin-btn-text" class="hidden sm:inline">لوحة الإدارة</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- شريط البحث للجوال -->
+            <div class="pb-3 md:hidden">
+                <div class="relative w-full">
+                    <input type="text" id="search-input-mobile" oninput="app.handleSearch(this.value)" placeholder="ابحث عن قصة أو كاتب..." class="w-full bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-primary-500 rounded-xl py-2 ps-10 pe-4 text-sm outline-none">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute start-3.5 top-2.5"></i>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي للتطبيق -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- شاشة التحميل المبدئية -->
+        <div id="loading-screen" class="flex flex-col items-center justify-center py-24 text-center">
+            <div class="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+            <p id="loading-text" class="text-slate-500 dark:text-slate-400 font-medium">جاري تحميل المكتبة والاتصال بقاعدة البيانات...</p>
+        </div>
+
+        <!-- 1. العرض الرئيسي: مكتبة القصص (Home View) -->
+        <section id="view-home" class="hidden fade-in">
+            <!-- بانر ترحيبي أنيق -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-l from-indigo-900 via-primary-800 to-slate-900 text-white p-6 sm:p-10 mb-8 shadow-xl">
+                <div class="relative z-10 max-w-2xl">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-indigo-100 mb-4 backdrop-blur-sm">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+                        <span id="hero-badge">عالم من الإبداع والخيال الأدبي</span>
+                    </span>
+                    <h2 id="hero-title" class="text-2xl sm:text-4xl font-extrabold mb-3 leading-tight">اقرأ أجمل القصص، وشارك رأيك مع القراء</h2>
+                    <p id="hero-desc" class="text-indigo-100/90 text-sm sm:text-base leading-relaxed">
+                        مكتبة متجددة تضم قصصاً وروايات مختارة بعناية. استمتع بالقراءة، تفاعل بالإعجاب، وناقش أحداث القصة في ساحة النقاش.
+                    </p>
+                </div>
+                <!-- زخرفة خلفية -->
+                <div class="absolute end-[-2.5rem] -bottom-10 opacity-10 pointer-events-none">
+                    <i data-lucide="book-open" class="w-64 h-64"></i>
+                </div>
+            </div>
+
+            <!-- شريط تصفية التصنيفات -->
+            <div class="flex items-center justify-between flex-wrap gap-4 mb-6">
+                <div id="categories-bar" class="flex items-center gap-2 overflow-x-auto pb-2 w-full sm:w-auto">
+                    <!-- يتم توليد الأزرار برمجياً -->
+                </div>
+                <div class="text-sm text-slate-500 dark:text-slate-400">
+                    <span id="total-works-label">إجمالي الأعمال:</span> <span id="stories-count" class="font-bold text-slate-800 dark:text-slate-200">0</span>
+                </div>
+            </div>
+
+            <!-- شبكة عرض القصص -->
+            <div id="stories-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- يتم حقن بطاقات القصص هنا -->
+            </div>
+
+            <!-- حالة عدم وجود نتائج -->
+            <div id="empty-state" class="hidden text-center py-16 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">
+                <div class="w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
+                    <i data-lucide="book-x" class="w-8 h-8"></i>
+                </div>
+                <h3 id="empty-title" class="text-lg font-bold mb-1">لا توجد قصص مطابقة</h3>
+                <p id="empty-desc" class="text-sm text-slate-500 dark:text-slate-400">جرب البحث بكلمة أخرى أو اختر تصنيفاً مختلفاً.</p>
+            </div>
+        </section>
+
+        <!-- 2. عرض القراءة والنقاش (Story Reader View) -->
+        <section id="view-reader" class="hidden fade-in max-w-4xl mx-auto">
+            <!-- شريط أدوات القارئ العلوي -->
+            <div class="flex items-center justify-between flex-wrap gap-3 mb-6 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <button onclick="app.navigate('home')" class="flex items-center gap-2 text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-primary-600 dark:hover:text-primary-400 px-3 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <i id="back-arrow-icon" data-lucide="arrow-right" class="w-4 h-4"></i>
+                    <span id="back-to-library-text">العودة للمكتبة</span>
+                </button>
+
+                <!-- التحكم بحجم الخط -->
+                <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl">
+                    <span id="font-size-label" class="text-xs text-slate-500 dark:text-slate-400 me-1">حجم الخط:</span>
+                    <button onclick="app.changeFontSize(-2)" id="font-dec-btn" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 font-bold text-sm shadow-sm hover:bg-primary-50 dark:hover:bg-slate-600">أ-</button>
+                    <button onclick="app.changeFontSize(2)" id="font-inc-btn" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 font-bold text-sm shadow-sm hover:bg-primary-50 dark:hover:bg-slate-600">أ+</button>
+                </div>
+            </div>
+
+            <!-- بطاقة القصة الكاملة -->
+            <article class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden mb-8">
+                <!-- ترويسة القصة -->
+                <div id="reader-header-banner" class="p-6 sm:p-10 bg-gradient-to-br from-primary-600 to-indigo-800 text-white">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span id="reader-category" class="px-3 py-1 rounded-full text-xs font-bold bg-white/20 backdrop-blur-sm">تصنيف</span>
+                        <span id="reader-date" class="text-xs text-white/80">تاريخ النشر</span>
+                    </div>
+                    <h1 id="reader-title" dir="auto" class="text-2xl sm:text-4xl font-extrabold mb-3 leading-snug">عنوان القصة</h1>
+                    <div class="flex items-center gap-2 text-sm text-white/90">
+                        <i data-lucide="pen-tool" class="w-4 h-4"></i>
+                        <span><span id="written-by-label">بقلم:</span> <strong id="reader-author" dir="auto">اسم الكاتب</strong></span>
+                    </div>
+                </div>
+
+                <!-- نص القصة -->
+                <div class="p-6 sm:p-10">
+                    <div id="reader-content" dir="auto" class="story-content font-serif text-lg sm:text-xl text-slate-800 dark:text-slate-200">
+                        <!-- نص القصة يظهر هنا -->
+                    </div>
+
+                    <!-- شريط التفاعل (الإعجاب والمشاركة) -->
+                    <div class="mt-10 pt-6 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-4">
+                        <div class="flex items-center gap-3">
+                            <button id="reader-like-btn" onclick="app.toggleLikeCurrentStory()" class="flex items-center gap-2.5 px-5 py-2.5 rounded-2xl font-bold text-sm transition-all border border-slate-200 dark:border-slate-700 hover:scale-105 active:scale-95">
+                                <i id="reader-like-icon" data-lucide="heart" class="w-5 h-5"></i>
+                                <span id="like-story-btn-text">أعجبتني القصة</span>
+                                <span id="reader-likes-count" class="px-2 py-0.5 rounded-full text-xs bg-slate-100 dark:bg-slate-800">0</span>
+                            </button>
+                        </div>
+
+                        <button onclick="app.copyStoryLink()" class="flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                            <i data-lucide="share-2" class="w-4 h-4"></i>
+                            <span id="share-story-btn-text">مشاركة القصة</span>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <!-- قسم النقاش والتعليقات -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+                <div class="flex items-center gap-2.5 mb-6">
+                    <div class="w-10 h-10 rounded-xl bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 flex items-center justify-center">
+                        <i data-lucide="message-square" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 id="discussion-title" class="text-lg font-bold">ساحة النقاش وآراء القراء</h3>
+                        <p id="discussion-subtitle" class="text-xs text-slate-500 dark:text-slate-400">شارك انطباعك حول القصة: هل أعجبتك؟ وما رأيك في نهايتها؟</p>
+                    </div>
+                </div>
+
+                <!-- نموذج إضافة تعليق جديد (الاسم إلزامي) -->
+                <form onsubmit="app.submitComment(event)" novalidate class="bg-slate-50 dark:bg-slate-800/60 p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 mb-8">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label id="comment-author-label" for="comment-author" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">الاسم *</label>
+                            <input type="text" id="comment-author" dir="auto" oninput="app.clearCommentValidationError()" placeholder="مثال: أحمد علي" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-primary-500 transition-colors">
+                        </div>
+                        <div>
+                            <label id="comment-rating-label" for="comment-rating" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">تقييمك السريع للقصة</label>
+                            <select id="comment-rating" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-primary-500">
+                                <!-- يتم توليد الخيارات حسب اللغة -->
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label id="comment-text-label" for="comment-text" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">تعليقك ونقاشك *</label>
+                        <textarea id="comment-text" dir="auto" rows="3" oninput="app.clearCommentValidationError()" placeholder="اكتب رأيك في أحداث القصة وأسلوب الكاتب..." class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5 text-sm outline-none focus:border-primary-500 resize-none transition-colors"></textarea>
+                    </div>
+
+                    <!-- رسالة التحقق من إدخال الاسم والتعليق -->
+                    <p id="comment-validation-error" class="hidden text-xs font-bold text-rose-600 dark:text-rose-400 mb-3 flex items-center gap-1.5">
+                        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                        <span id="comment-validation-text"></span>
+                    </p>
+
+                    <div class="flex justify-end">
+                        <button type="submit" id="submit-comment-btn" class="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm shadow-md shadow-primary-500/20 transition-all">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span id="submit-comment-text">نشر التعليق</span>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- قائمة التعليقات -->
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                        <span class="text-sm font-bold"><span id="comments-heading-label">التعليقات</span> (<span id="reader-comments-count">0</span>)</span>
+                    </div>
+                    <div id="comments-list" class="space-y-4">
+                        <!-- يتم عرض التعليقات هنا -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. لوحة تحكم الأدمن (Admin Dashboard View) -->
+        <section id="view-admin" class="hidden fade-in max-w-5xl mx-auto">
+            <!-- شريط علوي للوحة الإدارة -->
+            <div class="flex items-center justify-between flex-wrap gap-4 mb-6 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                        <i data-lucide="layout-dashboard" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 id="admin-panel-title" class="text-xl font-extrabold">لوحة تحكم الإدارة (Admin)</h2>
+                        <p id="admin-panel-subtitle" class="text-xs text-slate-500 dark:text-slate-400">مرحباً بك، يمكنك هنا نشر القصص وإدارة المحتوى وتحديث بيانات الدخول.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="app.navigate('home')" id="view-site-btn" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                        عرض الموقع
+                    </button>
+                    <button onclick="app.logoutAdmin()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span id="logout-btn-text">تسجيل خروج</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- تنبيه البيانات الافتراضية -->
+            <div id="default-creds-banner" class="hidden mb-6 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start sm:items-center justify-between gap-4 flex-wrap">
+                <div class="flex items-start gap-3">
+                    <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+                    <div class="text-sm">
+                        <p id="default-alert-title" class="font-bold text-amber-900 dark:text-amber-200">تنبيه أمني: أنت تستخدم بيانات الدخول الافتراضية!</p>
+                        <p id="default-alert-desc" class="text-amber-700 dark:text-amber-300/90 text-xs mt-0.5">يُنصح بتغيير اسم المستخدم وكلمة المرور الآن لحماية لوحة الإدارة الخاصة بك.</p>
+                    </div>
+                </div>
+                <button onclick="app.switchAdminTab('settings')" id="change-now-btn" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors">
+                    تغيير الآن
+                </button>
+            </div>
+
+            <!-- تبويبات لوحة الإدارة -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-2 mb-6">
+                <button id="tab-btn-publish" onclick="app.switchAdminTab('publish')" class="admin-tab-btn flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm transition-all bg-primary-600 text-white shadow-md whitespace-nowrap">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span id="tab-publish-text">نشر قصة / كتاب جديد</span>
+                </button>
+                <button id="tab-btn-manage" onclick="app.switchAdminTab('manage')" class="admin-tab-btn flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm transition-all bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 whitespace-nowrap">
+                    <i data-lucide="library" class="w-4 h-4"></i>
+                    <span id="tab-manage-text">إدارة القصص والتعليقات</span>
+                </button>
+                <button id="tab-btn-settings" onclick="app.switchAdminTab('settings')" class="admin-tab-btn flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm transition-all bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 whitespace-nowrap">
+                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                    <span id="tab-settings-text">إعدادات الدخول (اليوزر وكلمة المرور)</span>
+                </button>
+            </div>
+
+            <!-- التبويب 1: نشر قصة جديدة أو تعديل قصة -->
+            <div id="admin-tab-publish" class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 id="form-story-heading" class="text-lg font-extrabold">نشر عمل أدبي جديد</h3>
+                    <button id="cancel-edit-btn" onclick="app.resetStoryForm()" class="hidden text-xs font-bold text-rose-600 hover:underline">إلغاء التعديل والعودة للنشر الجديد</button>
+                </div>
+
+                <form onsubmit="app.saveStory(event)" class="space-y-5">
+                    <input type="hidden" id="edit-story-id" value="">
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                            <label id="label-story-title" class="block text-sm font-bold mb-2">عنوان القصة أو الكتاب *</label>
+                            <input type="text" id="story-title" required placeholder="مثال: سر الساعة الرملية" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none focus:border-primary-500">
+                        </div>
+                        <div>
+                            <label id="label-story-author" class="block text-sm font-bold mb-2">اسم الكاتب / المؤلف *</label>
+                            <input type="text" id="story-author" required placeholder="مثال: طارق المنصور" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none focus:border-primary-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                            <label id="label-story-category" class="block text-sm font-bold mb-2">التصنيف الأدبي *</label>
+                            <select id="story-category" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none focus:border-primary-500">
+                                <!-- يتم توليد التصنيفات حسب اللغة -->
+                            </select>
+                        </div>
+                        <div>
+                            <label id="label-story-theme" class="block text-sm font-bold mb-2">لون غلاف البطاقة</label>
+                            <select id="story-theme" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none focus:border-primary-500">
+                                <!-- يتم توليد الألوان حسب اللغة -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label id="label-story-content" class="block text-sm font-bold mb-2">محتوى القصة الكامل *</label>
+                        <textarea id="story-content" dir="auto" rows="10" required placeholder="اكتب أحداث القصة أو فصول الكتاب هنا بالتفصيل..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-base font-serif leading-relaxed outline-none focus:border-primary-500"></textarea>
+                    </div>
+
+                    <div class="flex justify-end pt-2">
+                        <button type="submit" id="save-story-btn" class="flex items-center gap-2 px-8 py-3.5 rounded-2xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm shadow-lg shadow-primary-500/25 transition-all">
+                            <i data-lucide="check-circle" class="w-5 h-5"></i>
+                            <span id="save-story-btn-text">نشر القصة للجميع</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- التبويب 2: إدارة القصص والتعليقات -->
+            <div id="admin-tab-manage" class="hidden bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+                <h3 id="manage-stories-heading" class="text-lg font-extrabold mb-6">القصص المنشورة حالياً</h3>
+                <div id="admin-stories-list" class="space-y-4">
+                    <!-- يتم توليد قائمة القصص للإدارة هنا -->
+                </div>
+            </div>
+
+            <!-- التبويب 3: إعدادات الحساب (تغيير اسم المستخدم وكلمة المرور) -->
+            <div id="admin-tab-settings" class="hidden bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm max-w-xl">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-10 h-10 rounded-xl bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 flex items-center justify-center">
+                        <i data-lucide="shield" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 id="settings-heading" class="text-lg font-extrabold">تحديث بيانات دخول الأدمن</h3>
+                        <p id="settings-subheading" class="text-xs text-slate-500 dark:text-slate-400">يمكنك تغيير اسم المستخدم وكلمة المرور الخاصة بلوحة الإدارة في أي وقت.</p>
+                    </div>
+                </div>
+
+                <form onsubmit="app.updateAdminCredentials(event)" class="space-y-4">
+                    <div>
+                        <label id="label-new-username" class="block text-sm font-bold mb-1.5">اسم المستخدم الجديد (Username) *</label>
+                        <input type="text" id="new-admin-username" required minlength="3" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none focus:border-primary-500" dir="ltr">
+                    </div>
+
+                    <div>
+                        <label id="label-new-password" class="block text-sm font-bold mb-1.5">كلمة المرور الجديدة (Password) *</label>
+                        <input type="password" id="new-admin-password" required minlength="4" placeholder="••••••••" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none focus:border-primary-500" dir="ltr">
+                    </div>
+
+                    <div>
+                        <label id="label-confirm-password" class="block text-sm font-bold mb-1.5">تأكيد كلمة المرور الجديدة *</label>
+                        <input type="password" id="confirm-admin-password" required minlength="4" placeholder="••••••••" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none focus:border-primary-500" dir="ltr">
+                    </div>
+
+                    <div class="pt-3">
+                        <button type="submit" id="update-creds-btn" class="w-full flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-slate-900 dark:bg-primary-600 hover:opacity-95 text-white font-bold text-sm shadow-md transition-all">
+                            <i data-lucide="save" class="w-4 h-4"></i>
+                            <span id="save-creds-btn-text">حفظ البيانات الجديدة</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- نافذة تسجيل دخول الأدمن (Admin Login Modal) -->
+    <div id="login-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 sm:p-8 shadow-2xl fade-in relative">
+            <button onclick="app.closeLoginModal()" class="absolute end-5 top-5 p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div class="text-center mb-6">
+                <div class="w-14 h-14 rounded-2xl bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="lock" class="w-7 h-7"></i>
+                </div>
+                <h3 id="login-modal-title" class="text-xl font-extrabold">دخول مدير المنصة</h3>
+                <p id="login-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-1">أدخل اسم المستخدم وكلمة المرور للوصول إلى لوحة النشر</p>
+            </div>
+
+            <!-- صندوق تلميح البيانات الافتراضية -->
+            <div id="login-default-hint" class="hidden mb-5 p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-800/60 text-xs text-indigo-800 dark:text-indigo-200">
+                <p id="login-hint-title" class="font-bold mb-1">بيانات الدخول الافتراضية (لأول مرة):</p>
+                <div class="flex items-center justify-between bg-white/70 dark:bg-slate-900/70 px-3 py-1.5 rounded-lg font-mono mt-1" dir="ltr">
+                    <span>User: <strong>admin</strong></span>
+                    <span>Pass: <strong>admin123</strong></span>
+                </div>
+            </div>
+
+            <form onsubmit="app.handleAdminLogin(event)" class="space-y-4">
+                <div>
+                    <label id="login-user-label" class="block text-xs font-bold mb-1.5">اسم المستخدم</label>
+                    <input type="text" id="login-username" required placeholder="admin" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none focus:border-primary-500" dir="ltr">
+                </div>
+                <div>
+                    <label id="login-pass-label" class="block text-xs font-bold mb-1.5">كلمة المرور</label>
+                    <input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none focus:border-primary-500" dir="ltr">
+                </div>
+                <p id="login-error-msg" class="hidden text-xs font-bold text-rose-600 text-center">اسم المستخدم أو كلمة المرور غير صحيحة!</p>
+                <button type="submit" id="login-submit-btn" class="w-full py-3.5 rounded-2xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm shadow-lg shadow-primary-500/25 transition-all">
+                    تسجيل الدخول
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة تأكيد الحذف المخصصة (Custom Confirm Modal) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-sm w-full p-6 shadow-2xl fade-in text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-600 flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <h4 id="confirm-modal-title" class="text-lg font-extrabold mb-2">تأكيد الحذف</h4>
+            <p id="confirm-modal-text" class="text-sm text-slate-500 dark:text-slate-400 mb-6">هل أنت متأكد من رغبتك في حذف هذا العنصر؟ لا يمكن التراجع عن هذه الخطوة.</p>
+            <div class="flex items-center gap-3">
+                <button onclick="app.closeConfirmModal()" id="confirm-modal-cancel" class="flex-1 py-2.5 rounded-xl font-bold text-sm bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 transition-colors">إلغاء</button>
+                <button id="confirm-modal-yes" class="flex-1 py-2.5 rounded-xl font-bold text-sm bg-rose-600 hover:bg-rose-700 text-white transition-colors">نعم، احذف</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- التذييل (Footer) -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 py-6 mt-12 text-center text-xs text-slate-500 dark:text-slate-400">
+        <div class="max-w-7xl mx-auto px-4">
+            <p id="footer-text">مكتبة <strong>Kaluna Library</strong> للنشر الأدبي والقصص التفاعلية &copy; 2026</p>
+        </div>
+    </footer>
+
+    <!-- سكربت Firebase ومنطق التطبيق -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // قاموس الترجمات الشامل (العربية، الإنجليزية، الإندونيسية) باسم Kaluna Library
+        const translations = {
+            ar: {
+                dir: 'rtl',
+                locale: 'ar-EG',
+                pageTitle: 'Kaluna Library | منصة نشر وقراءة القصص والكتب',
+                brandName: 'Kaluna Library',
+                brandSubtitle: 'منصة الحكايات والكتب',
+                searchDesktop: 'ابحث عن قصة، رواية، أو اسم كاتب...',
+                searchMobile: 'ابحث عن قصة أو كاتب...',
+                themeTitle: 'تبديل المظهر',
+                adminBtn: 'لوحة الإدارة',
+                adminBtnConnected: 'لوحة التحكم (متصل)',
+                loadingText: 'جاري تحميل مكتبة Kaluna Library والاتصال بقاعدة البيانات...',
+                heroBadge: 'عالم من الإبداع والخيال الأدبي',
+                heroTitle: 'اقرأ أجمل القصص، وشارك رأيك مع القراء',
+                heroDesc: 'مكتبة متجددة في Kaluna Library تضم قصصاً وروايات مختارة بعناية. استمتع بالقراءة، تفاعل بالإعجاب، وناقش أحداث القصة في ساحة النقاش.',
+                allCategory: 'الكل',
+                totalWorks: 'إجمالي الأعمال:',
+                emptyTitle: 'لا توجد قصص مطابقة',
+                emptyDesc: 'جرب البحث بكلمة أخرى أو اختر تصنيفاً مختلفاً.',
+                writtenBy: 'بقلم:',
+                readStory: 'اقرأ القصة',
+                backToLibrary: 'العودة للمكتبة',
+                fontSize: 'حجم الخط:',
+                fontDec: 'أ-',
+                fontInc: 'أ+',
+                likeStory: 'أعجبتني القصة',
+                shareStory: 'مشاركة القصة',
+                discussionTitle: 'ساحة النقاش وآراء القراء',
+                discussionSubtitle: 'اكتب اسمك وشارك انطباعك حول القصة: هل أعجبتك؟ وما رأيك في نهايتها؟',
+                commentAuthorLabel: 'الاسم *',
+                commentAuthorPlaceholder: 'مثال: أحمد علي',
+                commentRatingLabel: 'تقييمك السريع للقصة',
+                commentTextLabel: 'تعليقك ونقاشك *',
+                commentTextPlaceholder: 'اكتب رأيك في أحداث القصة وأسلوب الكاتب...',
+                validationNameRequired: 'يرجى كتابة اسمك أولاً قبل إرسال التعليق.',
+                validationTextRequired: 'يرجى كتابة نص التعليق قبل الإرسال.',
+                validationNameAndTextRequired: 'يرجى كتابة اسمك ونص التعليق قبل الإرسال.',
+                submitComment: 'نشر التعليق',
+                commentsHeading: 'التعليقات',
+                noComments: 'لا توجد تعليقات بعد. كن أول من يبدأ النقاش حول هذه القصة!',
+                recentDate: 'حديثاً',
+                adminPanelTitle: 'لوحة تحكم Kaluna Library (Admin)',
+                adminPanelSubtitle: 'مرحباً بك، يمكنك هنا نشر القصص وإدارة المحتوى وتحديث بيانات الدخول.',
+                viewSite: 'عرض الموقع',
+                logout: 'تسجيل خروج',
+                defaultAlertTitle: 'تنبيه أمني: أنت تستخدم بيانات الدخول الافتراضية!',
+                defaultAlertDesc: 'يُنصح بتغيير اسم المستخدم وكلمة المرور الآن لحماية لوحة الإدارة الخاصة بك.',
+                changeNow: 'تغيير الآن',
+                tabPublish: 'نشر قصة / كتاب جديد',
+                tabManage: 'إدارة القصص والتعليقات',
+                tabSettings: 'إعدادات الدخول (اليوزر وكلمة المرور)',
+                newStoryHeading: 'نشر عمل أدبي جديد',
+                editStoryHeading: 'تعديل القصة:',
+                cancelEdit: 'إلغاء التعديل والعودة للنشر الجديد',
+                labelStoryTitle: 'عنوان القصة أو الكتاب *',
+                placeholderStoryTitle: 'مثال: سر الساعة الرملية',
+                labelStoryAuthor: 'اسم الكاتب / المؤلف *',
+                placeholderStoryAuthor: 'مثال: طارق المنصور',
+                labelStoryCategory: 'التصنيف الأدبي *',
+                labelStoryTheme: 'لون غلاف البطاقة',
+                labelStoryContent: 'محتوى القصة الكامل *',
+                placeholderStoryContent: 'اكتب أحداث القصة أو فصول الكتاب هنا بالتفصيل...',
+                publishStoryBtn: 'نشر القصة للجميع',
+                saveChangesBtn: 'حفظ التعديلات',
+                manageStoriesHeading: 'القصص المنشورة حالياً',
+                noAdminStories: 'لا توجد قصص منشورة حالياً.',
+                likesLabel: 'الإعجابات:',
+                commentsLabel: 'التعليقات:',
+                readerCommentsTitle: 'تعليقات القراء',
+                deleteBtn: 'حذف',
+                previewTooltip: 'معاينة',
+                editTooltip: 'تعديل القصة',
+                deleteTooltip: 'حذف القصة',
+                settingsHeading: 'تحديث بيانات دخول الأدمن',
+                settingsSubheading: 'يمكنك تغيير اسم المستخدم وكلمة المرور الخاصة بلوحة الإدارة في أي وقت.',
+                labelNewUsername: 'اسم المستخدم الجديد (Username) *',
+                labelNewPassword: 'كلمة المرور الجديدة (Password) *',
+                labelConfirmPassword: 'تأكيد كلمة المرور الجديدة *',
+                saveCredsBtn: 'حفظ البيانات الجديدة',
+                loginModalTitle: 'دخول مدير Kaluna Library',
+                loginModalSubtitle: 'أدخل اسم المستخدم وكلمة المرور للوصول إلى لوحة النشر',
+                loginHintTitle: 'بيانات الدخول الافتراضية (لأول مرة):',
+                loginUserLabel: 'اسم المستخدم',
+                loginPassLabel: 'كلمة المرور',
+                loginError: 'اسم المستخدم أو كلمة المرور غير صحيحة!',
+                loginSubmit: 'تسجيل الدخول',
+                confirmModalTitle: 'تأكيد الحذف',
+                confirmDeleteStoryText: 'هل أنت متأكد من حذف هذه القصة وجميع تعليقاتها نهائياً؟',
+                confirmCancel: 'إلغاء',
+                confirmYes: 'نعم، احذف',
+                footerText: 'مكتبة <strong>Kaluna Library</strong> للنشر الأدبي والقصص التفاعلية &copy; 2026',
+                toasts: {
+                    dbError: 'حدث خطأ في الاتصال بقاعدة البيانات',
+                    liked: 'شكراً لإعجابك بالقصة! ❤️',
+                    commentAdded: 'تم نشر تعليقك في ساحة النقاش!',
+                    commentError: 'تعذر نشر التعليق، حاول مجدداً',
+                    linkCopied: 'تم نسخ رابط Kaluna Library لمشاركته مع أصدقائك!',
+                    welcomeAdmin: 'مرحباً بك في لوحة تحكم Kaluna Library!',
+                    loggedOut: 'تم تسجيل الخروج من لوحة الإدارة',
+                    storyUpdated: 'تم تحديث القصة بنجاح!',
+                    storyPublished: 'تم نشر القصة بنجاح وأصبحت متاحة للقراء!',
+                    storySaveError: 'حدث خطأ أثناء حفظ القصة',
+                    storyDeleted: 'تم حذف القصة بنجاح',
+                    storyDeleteError: 'تعذر حذف القصة',
+                    commentDeleted: 'تم حذف التعليق',
+                    passwordMismatch: 'كلمتا المرور غير متطابقتين!',
+                    credsSaved: 'تم حفظ اسم المستخدم وكلمة المرور الجديدين بنجاح!',
+                    credsError: 'حدث خطأ أثناء حفظ البيانات'
+                },
+                categories: {
+                    'قصص قصيرة': 'قصص قصيرة',
+                    'خيال ومغامرات': 'خيال ومغامرات',
+                    'غموض وإثارة': 'غموض وإثارة',
+                    'دراما وإنسانيات': 'دراما وإنسانيات',
+                    'خيال علمي': 'خيال علمي',
+                    'تاريخ وتراث': 'تاريخ وتراث'
+                },
+                themes: {
+                    'from-indigo-600 to-purple-700': 'أزرق نيلي ملكي',
+                    'from-emerald-600 to-teal-800': 'أخضر زمردي هادئ',
+                    'from-amber-500 to-orange-700': 'ذهبي دافئ',
+                    'from-rose-600 to-pink-800': 'قرمزي درامي',
+                    'from-slate-700 to-slate-900': 'رمادي ليلي غامض'
+                },
+                ratings: [
+                    'قصة رائعة ومميزة 🌟',
+                    'جميلة وممتعة 👍',
+                    'نهاية غير متوقعة 😲',
+                    'تحتاج إلى تطوير 💡'
+                ]
+            },
+            en: {
+                dir: 'ltr',
+                locale: 'en-US',
+                pageTitle: 'Kaluna Library | Stories & Books Publishing Platform',
+                brandName: 'Kaluna Library',
+                brandSubtitle: 'Stories & Books Platform',
+                searchDesktop: 'Search for a story, novel, or author...',
+                searchMobile: 'Search stories or authors...',
+                themeTitle: 'Toggle Theme',
+                adminBtn: 'Admin Panel',
+                adminBtnConnected: 'Dashboard (Active)',
+                loadingText: 'Loading Kaluna Library and connecting to database...',
+                heroBadge: 'A World of Literary Creativity & Imagination',
+                heroTitle: 'Read Captivating Stories & Share Your Thoughts',
+                heroDesc: 'An ever-growing library at Kaluna Library featuring curated stories and books. Enjoy reading, show appreciation with likes, and discuss plots with fellow readers.',
+                allCategory: 'All',
+                totalWorks: 'Total Works:',
+                emptyTitle: 'No Matching Stories Found',
+                emptyDesc: 'Try searching with different keywords or select another category.',
+                writtenBy: 'By:',
+                readStory: 'Read Story',
+                backToLibrary: 'Back to Library',
+                fontSize: 'Font Size:',
+                fontDec: 'A-',
+                fontInc: 'A+',
+                likeStory: 'Like Story',
+                shareStory: 'Share Story',
+                discussionTitle: 'Discussion & Readers Reviews',
+                discussionSubtitle: 'Enter your name and share your thoughts: Did you enjoy the story? What do you think of the ending?',
+                commentAuthorLabel: 'Your Name *',
+                commentAuthorPlaceholder: 'e.g., Alex Morgan',
+                commentRatingLabel: 'Quick Rating',
+                commentTextLabel: 'Your Comment & Review *',
+                commentTextPlaceholder: 'Write your thoughts about the story events and writing style...',
+                validationNameRequired: 'Please enter your name before submitting a comment.',
+                validationTextRequired: 'Please write your comment before submitting.',
+                validationNameAndTextRequired: 'Please enter both your name and comment before submitting.',
+                submitComment: 'Post Comment',
+                commentsHeading: 'Comments',
+                noComments: 'No comments yet. Be the first to start a discussion about this story!',
+                recentDate: 'Recently',
+                adminPanelTitle: 'Kaluna Library Admin Panel',
+                adminPanelSubtitle: 'Welcome! Publish stories, manage content, and update login credentials here.',
+                viewSite: 'View Site',
+                logout: 'Logout',
+                defaultAlertTitle: 'Security Notice: You are using default login credentials!',
+                defaultAlertDesc: 'We recommend changing your username and password now to secure your admin panel.',
+                changeNow: 'Change Now',
+                tabPublish: 'Publish Story / Book',
+                tabManage: 'Manage Stories & Comments',
+                tabSettings: 'Login Settings (User & Password)',
+                newStoryHeading: 'Publish New Literary Work',
+                editStoryHeading: 'Edit Story:',
+                cancelEdit: 'Cancel Edit & Return to New Post',
+                labelStoryTitle: 'Story or Book Title *',
+                placeholderStoryTitle: 'e.g., Secret of the Hourglass',
+                labelStoryAuthor: 'Author / Writer Name *',
+                placeholderStoryAuthor: 'e.g., Tarek Al-Mansour',
+                labelStoryCategory: 'Literary Category *',
+                labelStoryTheme: 'Card Cover Color',
+                labelStoryContent: 'Full Story Content *',
+                placeholderStoryContent: 'Write the story events or book chapters in detail here...',
+                publishStoryBtn: 'Publish Story to All',
+                saveChangesBtn: 'Save Changes',
+                manageStoriesHeading: 'Currently Published Stories',
+                noAdminStories: 'No stories published yet.',
+                likesLabel: 'Likes:',
+                commentsLabel: 'Comments:',
+                readerCommentsTitle: 'Reader Comments',
+                deleteBtn: 'Delete',
+                previewTooltip: 'Preview',
+                editTooltip: 'Edit Story',
+                deleteTooltip: 'Delete Story',
+                settingsHeading: 'Update Admin Credentials',
+                settingsSubheading: 'You can change your admin username and password at any time.',
+                labelNewUsername: 'New Username *',
+                labelNewPassword: 'New Password *',
+                labelConfirmPassword: 'Confirm New Password *',
+                saveCredsBtn: 'Save New Credentials',
+                loginModalTitle: 'Kaluna Library Admin Login',
+                loginModalSubtitle: 'Enter username and password to access the publishing dashboard',
+                loginHintTitle: 'Default Login Credentials (First Time):',
+                loginUserLabel: 'Username',
+                loginPassLabel: 'Password',
+                loginError: 'Invalid username or password!',
+                loginSubmit: 'Sign In',
+                confirmModalTitle: 'Confirm Deletion',
+                confirmDeleteStoryText: 'Are you sure you want to permanently delete this story and all its comments?',
+                confirmCancel: 'Cancel',
+                confirmYes: 'Yes, Delete',
+                footerText: '<strong>Kaluna Library</strong> Interactive Literary Publishing Platform &copy; 2026',
+                toasts: {
+                    dbError: 'Error connecting to the database',
+                    liked: 'Thanks for liking the story! ❤️',
+                    commentAdded: 'Your comment has been posted!',
+                    commentError: 'Failed to post comment, please try again',
+                    linkCopied: 'Kaluna Library link copied to share with friends!',
+                    welcomeAdmin: 'Welcome to the Kaluna Library Dashboard!',
+                    loggedOut: 'Logged out from Admin Panel',
+                    storyUpdated: 'Story updated successfully!',
+                    storyPublished: 'Story published and now live for readers!',
+                    storySaveError: 'Error saving the story',
+                    storyDeleted: 'Story deleted successfully',
+                    storyDeleteError: 'Failed to delete story',
+                    commentDeleted: 'Comment deleted',
+                    passwordMismatch: 'Passwords do not match!',
+                    credsSaved: 'New username and password saved successfully!',
+                    credsError: 'Error saving credentials'
+                },
+                categories: {
+                    'قصص قصيرة': 'Short Stories',
+                    'خيال ومغامرات': 'Fantasy & Adventure',
+                    'غموض وإثارة': 'Mystery & Thriller',
+                    'دراما وإنسانيات': 'Drama & Humanities',
+                    'خيال علمي': 'Sci-Fi',
+                    'تاريخ وتراث': 'History & Heritage'
+                },
+                themes: {
+                    'from-indigo-600 to-purple-700': 'Royal Indigo',
+                    'from-emerald-600 to-teal-800': 'Calm Emerald',
+                    'from-amber-500 to-orange-700': 'Warm Gold',
+                    'from-rose-600 to-pink-800': 'Dramatic Crimson',
+                    'from-slate-700 to-slate-900': 'Mysterious Night'
+                },
+                ratings: [
+                    'Amazing & Unique Story 🌟',
+                    'Lovely & Enjoyable 👍',
+                    'Unexpected Ending 😲',
+                    'Needs Improvement 💡'
+                ]
+            },
+            id: {
+                dir: 'ltr',
+                locale: 'id-ID',
+                pageTitle: 'Kaluna Library | Platform Penerbitan & Membaca Cerita',
+                brandName: 'Kaluna Library',
+                brandSubtitle: 'Platform Cerita & Buku',
+                searchDesktop: 'Cari cerita, novel, atau nama penulis...',
+                searchMobile: 'Cari cerita atau penulis...',
+                themeTitle: 'Ganti Tema',
+                adminBtn: 'Panel Admin',
+                adminBtnConnected: 'Dasbor (Aktif)',
+                loadingText: 'Memuat Kaluna Library dan menghubungkan ke database...',
+                heroBadge: 'Dunia Kreativitas & Imajinasi Sastra',
+                heroTitle: 'Baca Cerita Menarik & Bagikan Pendapatmu',
+                heroDesc: 'Perpustakaan cerita dan buku pilihan di Kaluna Library yang terus diperbarui. Nikmati membaca, berikan suka, dan diskusikan alur cerita bersama pembaca lain.',
+                allCategory: 'Semua',
+                totalWorks: 'Total Karya:',
+                emptyTitle: 'Tidak Ada Cerita yang Cocok',
+                emptyDesc: 'Coba cari dengan kata kunci lain atau pilih kategori berbeda.',
+                writtenBy: 'Oleh:',
+                readStory: 'Baca Cerita',
+                backToLibrary: 'Kembali ke Perpustakaan',
+                fontSize: 'Ukuran Font:',
+                fontDec: 'A-',
+                fontInc: 'A+',
+                likeStory: 'Sukai Cerita',
+                shareStory: 'Bagikan Cerita',
+                discussionTitle: 'Ruang Diskusi & Ulasan Pembaca',
+                discussionSubtitle: 'Tulis nama Anda dan bagikan kesanmu: Apakah ceritanya bagus? Bagaimana pendapatmu tentang akhirnya?',
+                commentAuthorLabel: 'Nama Anda *',
+                commentAuthorPlaceholder: 'Contoh: Budi Santoso',
+                commentRatingLabel: 'Penilaian Cepat',
+                commentTextLabel: 'Komentar & Diskusi Anda *',
+                commentTextPlaceholder: 'Tulis pendapat Anda tentang alur cerita dan gaya penulis...',
+                validationNameRequired: 'Silakan masukkan nama Anda terlebih dahulu sebelum mengirim komentar.',
+                validationTextRequired: 'Silakan tulis komentar Anda sebelum mengirim.',
+                validationNameAndTextRequired: 'Silakan masukkan nama dan komentar Anda sebelum mengirim.',
+                submitComment: 'Kirim Komentar',
+                commentsHeading: 'Komentar',
+                noComments: 'Belum ada komentar. Jadilah yang pertama memulai diskusi tentang cerita ini!',
+                recentDate: 'Baru saja',
+                adminPanelTitle: 'Panel Kontrol Kaluna Library',
+                adminPanelSubtitle: 'Selamat datang! Terbitkan cerita, kelola konten, dan perbarui info login di sini.',
+                viewSite: 'Lihat Situs',
+                logout: 'Keluar',
+                defaultAlertTitle: 'Peringatan Keamanan: Anda menggunakan info login bawaan!',
+                defaultAlertDesc: 'Disarankan untuk segera mengubah nama pengguna dan kata sandi demi keamanan panel admin Anda.',
+                changeNow: 'Ubah Sekarang',
+                tabPublish: 'Terbitkan Cerita / Buku',
+                tabManage: 'Kelola Cerita & Komentar',
+                tabSettings: 'Pengaturan Login (User & Sandi)',
+                newStoryHeading: 'Terbitkan Karya Sastra Baru',
+                editStoryHeading: 'Edit Cerita:',
+                cancelEdit: 'Batal Edit & Kembali ke Posting Baru',
+                labelStoryTitle: 'Judul Cerita atau Buku *',
+                placeholderStoryTitle: 'Contoh: Rahasia Jam Pasir',
+                labelStoryAuthor: 'Nama Penulis / Pengarang *',
+                placeholderStoryAuthor: 'Contoh: Tarek Al-Mansour',
+                labelStoryCategory: 'Kategori Sastra *',
+                labelStoryTheme: 'Warna Sampul Kartu',
+                labelStoryContent: 'Isi Cerita Lengkap *',
+                placeholderStoryContent: 'Tulis alur cerita atau bab buku secara lengkap di sini...',
+                publishStoryBtn: 'Terbitkan ke Semua',
+                saveChangesBtn: 'Simpan Perubahan',
+                manageStoriesHeading: 'Cerita yang Sedang Diterbitkan',
+                noAdminStories: 'Belum ada cerita yang diterbitkan.',
+                likesLabel: 'Suka:',
+                commentsLabel: 'Komentar:',
+                readerCommentsTitle: 'Komentar Pembaca',
+                deleteBtn: 'Hapus',
+                previewTooltip: 'Pratinjau',
+                editTooltip: 'Edit Cerita',
+                deleteTooltip: 'Hapus Cerita',
+                settingsHeading: 'Perbarui Info Login Admin',
+                settingsSubheading: 'Anda dapat mengubah nama pengguna dan kata sandi admin kapan saja.',
+                labelNewUsername: 'Nama Pengguna Baru (Username) *',
+                labelNewPassword: 'Kata Sandi Baru (Password) *',
+                labelConfirmPassword: 'Konfirmasi Kata Sandi Baru *',
+                saveCredsBtn: 'Simpan Info Baru',
+                loginModalTitle: 'Login Admin Kaluna Library',
+                loginModalSubtitle: 'Masukkan nama pengguna dan kata sandi untuk mengakses dasbor',
+                loginHintTitle: 'Info Login Bawaan (Pertama Kali):',
+                loginUserLabel: 'Nama Pengguna',
+                loginPassLabel: 'Kata Sandi',
+                loginError: 'Nama pengguna atau kata sandi salah!',
+                loginSubmit: 'Masuk',
+                confirmModalTitle: 'Konfirmasi Hapus',
+                confirmDeleteStoryText: 'Apakah Anda yakin ingin menghapus cerita ini beserta semua komentarnya secara permanen?',
+                confirmCancel: 'Batal',
+                confirmYes: 'Ya, Hapus',
+                footerText: 'Platform Penerbitan Sastra Interaktif <strong>Kaluna Library</strong> &copy; 2026',
+                toasts: {
+                    dbError: 'Terjadi kesalahan saat menghubungkan ke database',
+                    liked: 'Terima kasih telah menyukai cerita ini! ❤️',
+                    commentAdded: 'Komentar Anda telah diterbitkan!',
+                    commentError: 'Gagal mengirim komentar, silakan coba lagi',
+                    linkCopied: 'Tautan Kaluna Library disalin untuk dibagikan!',
+                    welcomeAdmin: 'Selamat datang di Dasbor Kaluna Library!',
+                    loggedOut: 'Berhasil keluar dari Panel Admin',
+                    storyUpdated: 'Cerita berhasil diperbarui!',
+                    storyPublished: 'Cerita diterbitkan dan kini dapat dibaca semua orang!',
+                    storySaveError: 'Terjadi kesalahan saat menyimpan cerita',
+                    storyDeleted: 'Cerita berhasil dihapus',
+                    storyDeleteError: 'Gagal menghapus cerita',
+                    commentDeleted: 'Komentar dihapus',
+                    passwordMismatch: 'Kata sandi tidak cocok!',
+                    credsSaved: 'Nama pengguna dan kata sandi baru berhasil disimpan!',
+                    credsError: 'Terjadi kesalahan saat menyimpan data'
+                },
+                categories: {
+                    'قصص قصيرة': 'Cerita Pendek',
+                    'خيال ومغامرات': 'Fantasi & Petualangan',
+                    'غموض وإثارة': 'Misteri & Thriller',
+                    'دراما وإنسانيات': 'Drama & Humaniora',
+                    'خيال علمي': 'Fiksi Ilmiah',
+                    'تاريخ وتراث': 'Sejarah & Budaya'
+                },
+                themes: {
+                    'from-indigo-600 to-purple-700': 'Nila Kerajaan',
+                    'from-emerald-600 to-teal-800': 'Zamrud Tenang',
+                    'from-amber-500 to-orange-700': 'Emas Hangat',
+                    'from-rose-600 to-pink-800': 'Merah Dramatis',
+                    'from-slate-700 to-slate-900': 'Malam Misterius'
+                },
+                ratings: [
+                    'Cerita Luar Biasa & Istimewa 🌟',
+                    'Bagus & Menyenangkan 👍',
+                    'Akhir Tak Terduga 😲',
+                    'Perlu Pengembangan 💡'
+                ]
+            }
+        };
+
+        // تهيئة إعدادات Firebase من البيئة
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'kaluna-library-app';
+        
+        const firebaseApp = initializeApp(firebaseConfig);
+        const auth = getAuth(firebaseApp);
+        const db = getFirestore(firebaseApp);
+
+        // المسارات الصارمة في Firestore
+        const storiesColRef = collection(db, 'artifacts', appId, 'public', 'data', 'stories');
+        const adminDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'admin_settings', 'credentials');
+
+        // حالة التطبيق
+        const state = {
+            lang: localStorage.getItem('kaluna_library_lang') || localStorage.getItem('medad_lang') || 'ar',
+            user: null,
+            stories: [],
+            currentStoryId: null,
+            selectedCategory: 'ALL',
+            searchQuery: '',
+            fontSize: 20,
+            isAdminLoggedIn: false,
+            adminCreds: {
+                username: 'admin',
+                password: 'admin123',
+                isDefault: true
+            },
+            likedStoryIds: new Set(),
+            pendingConfirmCallback: null
+        };
+
+        // قصص تجريبية مبدئية عند فتح الموقع لأول مرة
+        const initialSeedStories = [
+            {
+                title: "ساعة الصفر في محطة الضباب",
+                author: "كريم الشافعي",
+                category: "غموض وإثارة",
+                theme: "from-slate-700 to-slate-900",
+                content: `في تمام الثانية عشرة ليلاً، توقف القطار الأخير في محطة لم تكن موجودة على أي خريطة حديثة. نزل المسافر الوحيد "سامي" حاملاً حقيبته الجلدية القديمة، ليجد رصيف المحطة غارقاً في ضباب كثيف لا يخترقه سوى ضوء مصباح زيتي يتأرجح في يد رجل عجوز.\n\nاقترب العجوز ببطء وقال بصوت هادئ: "لقد تأخرت عشر سنوات كاملة يا بني، الجميع بانتظارك في القاعة الداخلية."\n\nتجمد سامي في مكانه؛ فلم يكن يعرف أحداً في هذه البلدة النائية، بل إن هذه كانت رحلته الأولى إليها! وعندما مد يده إلى جيبه ليتفقد تذكرته، اكتشف أن تاريخ الطباعة المدون عليها يعود لعام 2016، وأن ساعته اليدوية قد توقفت تماماً عند اللحظة التي خطا فيها خارج القطار...`,
+                likes: 14,
+                createdAt: Date.now() - 86400000,
+                comments: [
+                    {
+                        id: "c1",
+                        author: "سارة محمود",
+                        rating: "قصة رائعة ومميزة 🌟",
+                        text: "البداية مشوقة جداً وتجعلك تتساءل عما سيحدث داخل القاعة! أتمنى أن يكون لها جزء ثانٍ.",
+                        createdAt: Date.now() - 43200000
+                    },
+                    {
+                        id: "c2",
+                        author: "عمر فاروق",
+                        rating: "نهاية غير متوقعة 😲",
+                        text: "فكرة توقف الزمن وتاريخ التذكرة عبقرية للغاية، استمتعت بالقراءة.",
+                        createdAt: Date.now() - 21600000
+                    }
+                ]
+            },
+            {
+                title: "رسائل لم تصل إلى أصحابها",
+                author: "ليلى الحسن",
+                category: "دراما وإنسانيات",
+                theme: "from-indigo-600 to-purple-700",
+                content: `في زاوية منسية من مكتب البريد القديم، كان العم "صالح" يحتفظ بصندوق خشبي يضم عشرات الرسائل التي عادت لعدم وجود عناوين واضحة أو لانتقال أصحابها.\n\nبعد تقاعده، قرر العم صالح أن يكرس أيامه للبحث عن أصحاب تلك الرسائل وتسليمها يداً بيد. كانت أول رسالة لشاب كتب لوالده يعتذر منه بعد خصام دام سنوات، وحين طرق العم صالح الباب وقدم الرسالة للأب العجوز، انهمرت دموع الفرح التي غسلت حزن السنين.\n\nأدرك العم صالح يومها أن الكلمات الصادقة لا تموت بمرور الوقت، بل تنتظر اللحظة المناسبة لتعيد ترميم القلوب المنكسرة.`,
+                likes: 22,
+                createdAt: Date.now() - 172800000,
+                comments: [
+                    {
+                        id: "c3",
+                        author: "نور الهدى",
+                        rating: "جميلة وممتعة 👍",
+                        text: "قصة دافئة ومؤثرة جداً، تذكرنا بقيمة التسامح وصلة الرحم.",
+                        createdAt: Date.now() - 36000000
+                    }
+                ]
+            }
+        ];
+
+        // كائن التحكم الرئيسي للتطبيق
+        window.app = {
+            t(key) {
+                const dict = translations[state.lang] || translations.ar;
+                return dict[key] || translations.ar[key] || key;
+            },
+
+            translateCategory(catKey) {
+                const dict = translations[state.lang] || translations.ar;
+                return (dict.categories && dict.categories[catKey]) ? dict.categories[catKey] : catKey;
+            },
+
+            async init() {
+                this.initTheme();
+                this.setLanguage(state.la
